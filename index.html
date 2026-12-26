@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>OrbitRoom — 3D Room Planner | Kamra sajao, 3D mein dekho</title>
+<meta name="description" content="Design your room in 3D: drag furniture on a floor plan, orbit the live 3D view, catch overlaps, check walkway space and estimate the budget — entirely in your browser.">
+<meta property="og:title" content="OrbitRoom — 3D Room Planner">
+<meta property="og:description" content="Drag furniture on the plan, watch the room rebuild in 3D. Overlap warnings, layout score and budget estimate included.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#e6ead9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2323301f'/%3E%3Cpath d='M32 10 L54 22 L32 34 L10 22 Z' fill='%23c96f4a'/%3E%3Cpath d='M10 22 L32 34 L32 54 L10 42 Z' fill='%237a8b5a'/%3E%3Cpath d='M54 22 L32 34 L32 54 L54 42 Z' fill='%23e9e2cf'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#"><span class="brand-cube" aria-hidden="true"><i></i><i></i><i></i></span>OrbitRoom</a>
+  <span class="studio-tag">INTERIOR ATELIER · SHEET № 78</span>
+  <button class="chip-btn" id="shareTop" type="button">🔗 Share layout</button>
+</header>
+
+<main>
+  <section class="intro">
+    <div>
+      <p class="kicker">Plan pe drag karo, kamra 3D mein khada ho jayega.</p>
+      <h1>Arrange the room<br><em>before you lift a thing.</em></h1>
+      <p class="lede">Drag furniture on the floor plan and the same room rebuilds in orbitable 3D — with overlap warnings, a layout score, walkway space and a budget estimate. No app, no sign-up.</p>
+    </div>
+    <dl class="ledger" aria-label="Room statistics">
+      <div><dt>Floor area</dt><dd><span id="statArea">0</span><small> sq ft</small></dd></div>
+      <div><dt>Floor used</dt><dd><span id="statUsed">0</span><small>%</small></dd></div>
+      <div><dt>Layout score</dt><dd><span id="statScore">0</span><small>/100</small></dd></div>
+      <div><dt>Est. budget*</dt><dd id="statBudget">₹0</dd></div>
+    </dl>
+  </section>
+
+  <section class="studio" aria-label="Room planner studio">
+    <aside class="rail" aria-label="Controls">
+      <div class="rail-block">
+        <h2>Start from a preset</h2>
+        <div class="preset-row" role="group" aria-label="Room presets">
+          <button type="button" data-preset="living">🛋 Living</button>
+          <button type="button" data-preset="bedroom">🛏 Bedroom</button>
+          <button type="button" data-preset="study">📚 Study</button>
+          <button type="button" data-preset="studio">🏠 Studio</button>
+        </div>
+      </div>
+      <div class="rail-block">
+        <h2>Room size</h2>
+        <label class="slider">Width <b id="wVal">14 ft</b><input type="range" id="roomW" min="8" max="22" step="1" value="14"></label>
+        <label class="slider">Depth <b id="dVal">11 ft</b><input type="range" id="roomD" min="8" max="18" step="1" value="11"></label>
+        <label class="slider">Sunlight <b id="sunVal">Morning</b><input type="range" id="sun" min="0" max="100" step="1" value="30"></label>
+      </div>
+      <div class="rail-block">
+        <h2>Wall colour</h2>
+        <div class="swatches" id="wallSwatches" role="group" aria-label="Wall colour"></div>
+        <h2 class="mt">Floor</h2>
+        <div class="preset-row" role="group" aria-label="Floor style">
+          <button type="button" data-floor="oak" aria-pressed="true">Oak</button>
+          <button type="button" data-floor="walnut" aria-pressed="false">Walnut</button>
+          <button type="button" data-floor="tile" aria-pressed="false">Tile</button>
+        </div>
+      </div>
+      <div class="rail-block">
+        <h2>Add furniture</h2>
+        <div class="palette" id="palette"></div>
+      </div>
+    </aside>
+
+    <div class="stage-col">
+      <div class="stage-card">
+        <div class="stage-head">
+          <p class="stage-title">3D VIEW <span>drag to orbit · scroll to zoom</span></p>
+          <div class="seg" role="group" aria-label="Camera views">
+            <button type="button" data-view="corner" aria-pressed="true">Corner</button>
+            <button type="button" data-view="front" aria-pressed="false">Front</button>
+            <button type="button" data-view="top" aria-pressed="false">Top</button>
+          </div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="view3d" tabindex="0" aria-label="3D room view. Use left and right arrow keys to orbit."></canvas>
+          <div class="warn-badge" id="warnBadge" hidden>⚠ Overlap — pieces are colliding</div>
+        </div>
+        <div class="stage-foot">
+          <button class="btn" id="spinBtn" type="button" aria-pressed="false">⟳ Auto-orbit</button>
+          <button class="btn" id="pngBtn" type="button">⬇ PNG snapshot</button>
+          <button class="btn" id="saveBtn" type="button">💾 Save layout</button>
+        </div>
+      </div>
+
+      <div class="plan-card">
+        <div class="stage-head">
+          <p class="stage-title">FLOOR PLAN <span>drag pieces · tap to select · R rotates</span></p>
+          <p class="plan-scale" id="planScale">14 × 11 ft</p>
+        </div>
+        <div class="canvas-wrap plan-wrap">
+          <canvas id="plan" tabindex="0" aria-label="Top-down floor plan. Drag furniture pieces to move them."></canvas>
+        </div>
+        <div class="selected-bar" id="selectedBar">
+          <p id="selectedInfo">Koi piece select karo — phir rotate, duplicate ya hata sakte ho.</p>
+          <div class="sel-actions">
+            <button class="btn small" id="rotateBtn" type="button" disabled>⟳ Rotate</button>
+            <button class="btn small" id="dupBtn" type="button" disabled>⧉ Duplicate</button>
+            <button class="btn small danger" id="delBtn" type="button" disabled>✕ Remove</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="verdict" aria-label="Layout verdict">
+    <div class="verdict-main">
+      <p class="kicker">Designer ki raay</p>
+      <h2 id="verdictTitle">—</h2>
+      <p id="verdictText">—</p>
+      <ul class="tips" id="tips"></ul>
+    </div>
+    <div class="saved">
+      <h2>Saved layouts</h2>
+      <div id="savedList" class="saved-list"><p class="empty">Abhi kuch save nahi hai. Layout pasand aaye toh “Save layout” dabao — yahin milega, isi browser mein.</p></div>
+      <p class="fine">*Budget uses rough sample prices for typical Indian furniture — andaaz hai, bill nahi. Everything runs in your browser; nothing is uploaded.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>OrbitRoom · Built by Siddhesh · Project #78 of 100 · Drag, orbit, sajao.</p>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="app.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script defer src="gsap-enhance.js"></script>
+</body>
+</html>
